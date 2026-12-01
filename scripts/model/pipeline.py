@@ -278,6 +278,14 @@ def main():
     out["near_lead"] = un["near_lead"]
     (ROOT / "data").mkdir(exist_ok=True)
     out.sort_values("bbl").to_csv(ROOT / "data" / "estimates.csv", index=False)
+    # Static copy for the site to fall back on if Supabase is paused or unreachable:
+    # public/data/estimates/<first 3 digits of the BBL>.json  ->  {"bbl": [p_lead, year_built, near_lead]}
+    shard_dir = ROOT / "public" / "data" / "estimates"
+    shard_dir.mkdir(parents=True, exist_ok=True)
+    for prefix, part in out.groupby(out["bbl"].str[:3]):
+        rows = {r.bbl: [int(r.p_lead), None if pd.isna(r.year_built) else int(r.year_built), int(r.near_lead)]
+                for r in part.itertuples()}
+        (shard_dir / f"{prefix}.json").write_text(json.dumps(rows, separators=(",", ":")))
     log(f"scored {len(out):,} unknown lines; expected lead {un['p'].sum():,.0f}")
 
     # Dot map: every 200 m cell with properties in it.
