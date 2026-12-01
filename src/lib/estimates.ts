@@ -19,6 +19,7 @@ async function fromSupabase(bbl: string): Promise<EstimateResult | null> {
     .from('lead_estimates')
     .select('bbl,p_lead,year_built,near_lead')
     .eq('bbl', bbl)
+    .abortSignal(AbortSignal.timeout(3500)) // don't keep people waiting on a sleeping database
     .maybeSingle()
   if (error) return null
   return data ? { status: 'ok', estimate: data as Estimate } : { status: 'none' }
