@@ -2,10 +2,11 @@ import { Link } from 'react-router-dom'
 
 export default function NotFound() {
   return (
-    <section>
-      <h1>Page not found</h1>
+    <section className="wrap notfound">
+      <h1 className="page-title">Nothing marked out here</h1>
+      <p className="lede">That page doesn&apos;t exist. The address lookup does.</p>
       <p>
-        That page doesn&apos;t exist. <Link to="/check">Check an address</Link> instead.
+        <Link className="btn btn-primary" to="/check">Check an address</Link>
       </p>
     </section>
   )

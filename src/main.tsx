@@ -1,11 +1,12 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
-import { BrowserRouter, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Navigate, Route, Routes } from 'react-router-dom'
 import './index.css'
 import Layout from './components/Layout'
-import Home from './pages/Home'
-import Check from './pages/Check'
 import About from './pages/About'
+import Check from './pages/Check'
+import Home from './pages/Home'
+import MapPage from './pages/MapPage'
 import NotFound from './pages/NotFound'
 
 createRoot(document.getElementById('root')!).render(
@@ -15,7 +16,9 @@ createRoot(document.getElementById('root')!).render(
         <Route element={<Layout />}>
           <Route index element={<Home />} />
           <Route path="check" element={<Check />} />
-          <Route path="about" element={<About />} />
+          <Route path="map" element={<MapPage />} />
+          <Route path="how-it-works" element={<About />} />
+          <Route path="about" element={<Navigate to="/how-it-works" replace />} />
           <Route path="*" element={<NotFound />} />
         </Route>
       </Routes>

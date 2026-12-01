@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import AddressSearch from '../components/AddressSearch'
+import LineDiagram from '../components/LineDiagram'
 import StatusCard from '../components/StatusCard'
-import { findServiceLines, type LookupResult } from '../lib/serviceLines'
+import { findServiceLines, type LookupResult, type ServiceLineRecord } from '../lib/serviceLines'
+import { boroughFromBBL, materialInfo, titleCase } from '../lib/statusInfo'
 
 type RequestState =
   | { kind: 'idle' }
@@ -10,86 +12,130 @@ type RequestState =
   | { kind: 'done'; result: LookupResult }
   | { kind: 'error'; message: string }
 
+const EXAMPLES = ['175 W Broadway', '14 Ave A', '350 56th St', '313 Church St']
+
 export default function Check() {
   const [params, setParams] = useSearchParams()
   const address = params.get('address') ?? ''
+  const bbl = params.get('bbl') ?? undefined
   const [state, setState] = useState<RequestState>({ kind: 'idle' })
+  const [attempt, setAttempt] = useState(0)
 
-  // The address lives in the URL (?address=...), so results are shareable and the back button works.
+  // The search lives in the URL (?address=...&bbl=...), so results can be shared and the back button works.
   useEffect(() => {
-    if (!address) {
+    if (!address && !bbl) {
       setState({ kind: 'idle' })
       return
     }
     let cancelled = false
     setState({ kind: 'loading' })
-    findServiceLines(address)
+    findServiceLines(address, bbl)
       .then((result) => !cancelled && setState({ kind: 'done', result }))
-      .catch((err: unknown) =>
-        !cancelled && setState({ kind: 'error', message: err instanceof Error ? err.message : 'Unknown error' }),
-      )
+      .catch((err: unknown) => !cancelled && setState({ kind: 'error', message: err instanceof Error ? err.message : 'Unknown error' }))
     return () => {
       cancelled = true
     }
-  }, [address])
+  }, [address, bbl, attempt])
+
+  const search = (a: string, b?: string) => setParams(b ? { address: a, bbl: b } : { address: a })
 
   return (
-    <section className="check">
-      <h1>Check an address</h1>
-      <p className="lede">
-        Type a street address in any of the five boroughs. You&apos;ll see the city&apos;s official record for that
-        property&apos;s water service line.
-      </p>
-      <AddressSearch
-        key={address}
-        initialValue={address}
-        busy={state.kind === 'loading'}
-        onSearch={(a) => setParams({ address: a })}
-      />
-
-      <div className="results" aria-live="polite">
-        {state.kind === 'loading' && <p className="status-line">Checking city records…</p>}
-        {state.kind === 'error' && (
-          <p className="status-line error">Couldn&apos;t reach NYC Open Data ({state.message}). Try again in a minute.</p>
-        )}
-        {state.kind === 'done' && <Results result={state.result} />}
+    <div className="check wrap">
+      <div className="check-search">
+        <AddressSearch key={`${address}|${bbl ?? ''}`} initialValue={address} busy={state.kind === 'loading'} onSearch={search} autoFocus={!address} />
       </div>
-    </section>
+
+      <div className="check-body" aria-live="polite">
+        {state.kind === 'idle' && (
+          <section className="check-intro">
+            <h1 className="page-title">Check an address</h1>
+            <p className="lede">
+              Type a street address in any of the five boroughs. You&apos;ll get the city&apos;s record for that
+              building&apos;s water service line, how the city knows, and what to do next.
+            </p>
+            <p className="chips">
+              <span className="chips-label">Try</span>
+              {EXAMPLES.map((a) => (
+                <Link key={a} className="chip" to={`/check?address=${encodeURIComponent(a)}`}>
+                  {a}
+                </Link>
+              ))}
+            </p>
+          </section>
+        )}
+
+        {state.kind === 'loading' && (
+          <section className="check-loading">
+            <LineDiagram tone="none" labels={false} />
+            <p>Checking city records…</p>
+          </section>
+        )}
+
+        {state.kind === 'error' && (
+          <section className="notice notice-error">
+            <p>
+              <b>Couldn&apos;t reach NYC Open Data.</b> {state.message}. Your search is saved in the link, so you can try
+              again.
+            </p>
+            <button type="button" className="btn btn-quiet" onClick={() => setAttempt((n) => n + 1)}>
+              Try again
+            </button>
+          </section>
+        )}
+
+        {state.kind === 'done' && <Results result={state.result} onPick={(r) => search(titleCase(r.address), r.tbbl)} />}
+      </div>
+    </div>
   )
 }
 
-function Results({ result }: { result: LookupResult }) {
+function Results({ result, onPick }: { result: LookupResult; onPick: (r: ServiceLineRecord) => void }) {
   const n = result.records.length
 
-  // Nothing left after cleanup (e.g. someone typed only "Apt 4B"), so don't show No match for “”.
+  // Nothing left after cleanup (e.g. someone typed only "Apt 4B").
   if (!result.query) {
     return (
-      <div className="empty">
-        <p><strong>That doesn&apos;t look like a street address yet.</strong></p>
+      <section className="notice">
+        <p><b>That doesn&apos;t look like a street address yet.</b></p>
         <p>Type a house number and street, like 175 W Broadway.</p>
-      </div>
+      </section>
     )
   }
 
   if (n === 0) {
     return (
-      <div className="empty">
-        <p><strong>No match for “{result.query}”.</strong></p>
-        <p>The city lists one main address per property. Try the building&apos;s main street address, without an apartment number.</p>
-      </div>
+      <section className="notice">
+        <p><b>No match for “{titleCase(result.query)}”.</b></p>
+        <p>
+          The city lists one main address per property. Try the building&apos;s main street address without an
+          apartment number, and spell out the street type if it&apos;s unusual.
+        </p>
+      </section>
     )
   }
 
-  let summary = `1 property matches “${result.query}”.`
-  if (!result.exact) summary = `No exact match for “${result.query}”. Closest addresses:`
-  else if (n > 1) summary = `${n} properties match “${result.query}”. Check the borough.`
+  if (n === 1 && result.exact) return <StatusCard record={result.records[0]} />
 
   return (
-    <>
-      <p className="status-line">{summary}</p>
-      {result.records.map((r) => (
-        <StatusCard key={`${r.tbbl}-${r.address}`} record={r} />
-      ))}
-    </>
+    <section className="matches">
+      <h1 className="page-title page-title-sm">
+        {result.exact ? `${n} properties match “${titleCase(result.query)}”` : `No exact match for “${titleCase(result.query)}”`}
+      </h1>
+      <p className="lede">{result.exact ? 'The same address exists in more than one borough. Pick yours.' : 'These are the closest addresses in the city’s records.'}</p>
+      <ul className="match-list">
+        {result.records.map((r) => {
+          const status = materialInfo(r.material)
+          return (
+            <li key={`${r.tbbl}-${r.address}`}>
+              <button type="button" className="match" onClick={() => onPick(r)}>
+                <span className="match-address">{titleCase(r.address)}</span>
+                <span className="match-boro">{boroughFromBBL(r.tbbl)}</span>
+                <span className={`tag tag-${status.tone}`}>{status.short}</span>
+              </button>
+            </li>
+          )
+        })}
+      </ul>
+    </section>
   )
 }

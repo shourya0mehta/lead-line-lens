@@ -1,0 +1,299 @@
+{
+  "version": "2026-12-01",
+  "data_as_of": "2026-01-30",
+  "counts": {
+    "properties": 856912,
+    "lead": 117561,
+    "grr": 3050,
+    "unknown": 114473,
+    "nonlead": 582483,
+    "na": 39345,
+    "training": 207385,
+    "training_lead": 18197
+  },
+  "unknown": {
+    "scored": 114374,
+    "expected_lead": 13768,
+    "likely_lead": 30,
+    "histogram": [
+      38873,
+      66587,
+      5463,
+      3343,
+      78,
+      29,
+      0,
+      0,
+      0,
+      1
+    ],
+    "percentiles": [
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      1,
+      2,
+      2,
+      2,
+      2,
+      3,
+      3,
+      4,
+      4,
+      4,
+      5,
+      6,
+      6,
+      6,
+      6,
+      7,
+      7,
+      8,
+      8,
+      8,
+      9,
+      9,
+      9,
+      9,
+      10,
+      10,
+      11,
+      11,
+      11,
+      11,
+      11,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      13,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      14,
+      15,
+      15,
+      15,
+      16,
+      17,
+      17,
+      17,
+      17,
+      17,
+      18,
+      18,
+      19,
+      19,
+      20,
+      20,
+      20,
+      23,
+      23,
+      25,
+      29,
+      30,
+      32,
+      32,
+      99
+    ]
+  },
+  "cv": {
+    "folds": 5,
+    "block_km": 2,
+    "auc": 0.78,
+    "auc_year_built": 0.684,
+    "brier": 0.0738,
+    "base_rate": 0.088,
+    "calibrated": true
+  },
+  "calibration": [
+    {
+      "from": 0.0,
+      "to": 0.1,
+      "n": 115737,
+      "predicted": 0.027,
+      "observed": 0.028
+    },
+    {
+      "from": 0.1,
+      "to": 0.2,
+      "n": 73743,
+      "predicted": 0.139,
+      "observed": 0.141
+    },
+    {
+      "from": 0.2,
+      "to": 0.3,
+      "n": 12495,
+      "predicted": 0.24,
+      "observed": 0.25
+    },
+    {
+      "from": 0.3,
+      "to": 0.4,
+      "n": 5380,
+      "predicted": 0.324,
+      "observed": 0.278
+    }
+  ],
+  "hit_rate": [
+    {
+      "digs": 1000,
+      "model": 0.32,
+      "year_built": 0.061,
+      "random": 0.088
+    },
+    {
+      "digs": 5000,
+      "model": 0.317,
+      "year_built": 0.071,
+      "random": 0.088
+    },
+    {
+      "digs": 10000,
+      "model": 0.305,
+      "year_built": 0.079,
+      "random": 0.088
+    },
+    {
+      "digs": 25000,
+      "model": 0.244,
+      "year_built": 0.095,
+      "random": 0.088
+    },
+    {
+      "digs": 50000,
+      "model": 0.198,
+      "year_built": 0.121,
+      "random": 0.088
+    }
+  ],
+  "importance": [
+    {
+      "feature": "Year the building was built",
+      "key": "year_built",
+      "value": 0.1423
+    },
+    {
+      "feature": "Building size",
+      "key": "bldg_area_log",
+      "value": 0.0212
+    },
+    {
+      "feature": "Lead share among the 50 nearest checked lines",
+      "key": "near_lead_50",
+      "value": 0.01
+    },
+    {
+      "feature": "Distance to the nearest checked lead line",
+      "key": "dist_lead_log",
+      "value": 0.0088
+    },
+    {
+      "feature": "Lead share in nearby city records",
+      "key": "rec_lead_25",
+      "value": 0.0053
+    },
+    {
+      "feature": "Number of floors",
+      "key": "num_floors",
+      "value": 0.0043
+    },
+    {
+      "feature": "Lot size",
+      "key": "lot_area_log",
+      "value": 0.0023
+    }
+  ],
+  "boroughs": [
+    {
+      "boro": 1,
+      "name": "Manhattan",
+      "total": 42121,
+      "lead": 3818,
+      "grr": 578,
+      "unknown": 6123,
+      "nonlead": 29793,
+      "na": 1809,
+      "expected": 541
+    },
+    {
+      "boro": 2,
+      "name": "Bronx",
+      "total": 89334,
+      "lead": 14889,
+      "grr": 297,
+      "unknown": 5663,
+      "nonlead": 62211,
+      "na": 6274,
+      "expected": 677
+    },
+    {
+      "boro": 3,
+      "name": "Brooklyn",
+      "total": 275774,
+      "lead": 33397,
+      "grr": 427,
+      "unknown": 57538,
+      "nonlead": 174755,
+      "na": 9657,
+      "expected": 6980
+    },
+    {
+      "boro": 4,
+      "name": "Queens",
+      "total": 324249,
+      "lead": 58436,
+      "grr": 1609,
+      "unknown": 34661,
+      "nonlead": 217552,
+      "na": 11991,
+      "expected": 4782
+    },
+    {
+      "boro": 5,
+      "name": "Staten Island",
+      "total": 125434,
+      "lead": 7021,
+      "grr": 139,
+      "unknown": 10488,
+      "nonlead": 98172,
+      "na": 9614,
+      "expected": 788
+    }
+  ]
+}

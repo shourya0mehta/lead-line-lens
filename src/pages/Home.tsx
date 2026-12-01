@@ -1,51 +1,79 @@
 import { Link, useNavigate } from 'react-router-dom'
 import AddressSearch from '../components/AddressSearch'
-import type { Tone } from '../lib/statusInfo'
+import { HowSureBar } from '../components/Charts'
+import DotMap from '../components/DotMap'
+import LineDiagram from '../components/LineDiagram'
+import { MODEL, formatDate, roughly } from '../lib/model'
+import { fmt } from '../lib/statusInfo'
 
-// Citywide counts from the NYC DEP inventory, updated Jan 30, 2026.
-const STATS: Array<{ value: string; label: string; tone: Tone }> = [
-  { value: '117,561', label: 'Lead', tone: 'lead' },
-  { value: '114,473', label: 'Unknown', tone: 'unknown' },
-  { value: '3,050', label: 'Galvanized, needs replacement', tone: 'grr' },
-  { value: '582,483', label: 'Not lead, per records', tone: 'nonlead' },
-]
+const EXAMPLES = ['175 W Broadway', '14 Ave A', '350 56th St']
 
 export default function Home() {
   const navigate = useNavigate()
+  const go = (address: string, bbl?: string) =>
+    navigate(`/check?address=${encodeURIComponent(address)}${bbl ? `&bbl=${bbl}` : ''}`)
+  const { counts, unknown } = MODEL
 
   return (
     <>
-      <section className="hero">
-        <span className="eyebrow">New York City · water service lines</span>
-        <h1>Is there a lead pipe under your building?</h1>
-        <p className="lede">
-          The city keeps a record for every property&apos;s water line, but more than 114,000 are still marked
-          unknown. Look yours up in ten seconds.
-        </p>
-        <AddressSearch size="large" onSearch={(a) => navigate(`/check?address=${encodeURIComponent(a)}`)} />
-        <p className="hint">
-          Try <Link to="/check?address=175%20W%20Broadway">175 W Broadway</Link> or{' '}
-          <Link to="/check?address=350%2056th%20St">350 56th St</Link>
-        </p>
+      <section className="hero wrap">
+        <div className="hero-copy">
+          <h1 className="display">Is the pipe under your sidewalk lead?</h1>
+          <p className="lede">
+            Type a New York City address. You&apos;ll see the city&apos;s record for the water line into that building,
+            how sure the city is, and what to do about it.
+          </p>
+          <AddressSearch size="large" onSearch={go} />
+          <p className="chips">
+            <span className="chips-label">Try</span>
+            {EXAMPLES.map((a) => (
+              <Link key={a} className="chip" to={`/check?address=${encodeURIComponent(a)}`}>
+                {a}
+              </Link>
+            ))}
+          </p>
+        </div>
+        <figure className="hero-figure">
+          <LineDiagram tone="none" />
+          <figcaption>
+            Every building has a service line: the pipe from the water main under the street to the basement. About
+            one in seven in New York is on record as lead.
+          </figcaption>
+        </figure>
       </section>
 
-      <section className="stats" aria-label="Citywide inventory">
-        {STATS.map((s) => (
-          <div key={s.label} className={`stat tone-${s.tone}`}>
-            <div className="stat-value">{s.value}</div>
-            <div className="stat-label">{s.label}</div>
+      <section className="band band-map">
+        <div className="wrap home-map">
+          <div className="home-map-copy">
+            <h2>The whole city, two blocks at a time</h2>
+            <p className="big-sentence">
+              New York has <b className="text-lead">{fmt(counts.lead)}</b> lead service lines on record and{' '}
+              <b className="text-unknown">{fmt(counts.unknown)}</b> that nobody has identified. Our model expects about{' '}
+              <b className="text-markout">{roughly(unknown.expected_lead)}</b> of those unknown lines to be lead.
+            </p>
+            <Link className="btn btn-primary" to="/map">
+              Explore the map
+            </Link>
           </div>
-        ))}
+          <DotMap controls={false} layer="lead" />
+        </div>
       </section>
-      <p className="source-note">NYC DEP inventory of 856,912 properties, updated January 30, 2026.</p>
 
-      <section className="steps">
-        <h2>How it works</h2>
-        <ol>
-          <li><strong>Look up your address.</strong> We pull the city&apos;s official record for your property.</li>
-          <li><strong>See how sure the city is.</strong> A pipe a crew dug up is different from a guess based on old paperwork.</li>
-          <li><strong>Know what to do next.</strong> Free test kits, the right filter, and the city&apos;s replacement program.</li>
-        </ol>
+      <section className="wrap home-sure">
+        <h2>Only one in four lines has been seen by a person</h2>
+        <p className="lede">
+          The rest of the record comes from old paperwork, a city model, or nothing at all. So every result here says
+          how the city knows, not just what it says.
+        </p>
+        <HowSureBar />
+      </section>
+
+      <section className="wrap home-close">
+        <h2>Check your building</h2>
+        <AddressSearch onSearch={go} />
+        <p className="fine">
+          Based on the NYC DEP inventory of {fmt(counts.properties)} properties, updated {formatDate(MODEL.data_as_of)}.
+        </p>
       </section>
     </>
   )
